@@ -40,9 +40,21 @@ https://<seu-deploy>.vercel.app/api/top-langs?username=ghpm99&theme=dracula&hide
 ## Deploy na Vercel
 
 1. Importe este repositório na Vercel (framework preset: **Other** — as functions em `api/` são detectadas automaticamente).
-2. Crie um token do GitHub em <https://github.com/settings/tokens> (para perfil público, um fine-grained token sem permissões extras basta; para contar repositórios privados, conceda leitura de repositórios).
-3. Em **Settings → Environment Variables**, adicione `GITHUB_TOKEN` com o token criado.
-4. Deploy. Use as URLs acima no README do perfil.
+2. Crie um token em <https://github.com/settings/tokens>. A API GraphQL do GitHub **rejeita com 401 um fine-grained token sem nenhuma permissão concedida** — use um **classic token** com o escopo `read:user` (acrescente `repo` para contar repositórios privados), ou um fine-grained token com pelo menos `Account permissions → Profile: Read-only`.
+3. Em **Settings → Environment Variables**, adicione `GITHUB_TOKEN` com o token criado. Cole o valor sem espaços, quebras de linha ou aspas.
+4. Faça um **novo deploy** — variáveis de ambiente só entram em vigor em builds criados depois delas.
+5. Use as URLs acima no README do perfil.
+
+### Erro `GitHub API responded with status 401`
+
+O token chegou até o GitHub e foi recusado. Em ordem de probabilidade: token expirado ou revogado; valor colado com espaço/quebra de linha/aspas; token truncado ao copiar; fine-grained token sem nenhuma permissão. Valide o token isolado com:
+
+```sh
+curl -X POST -H "Authorization: bearer $GITHUB_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{"query":"query { viewer { login } }"}' \
+  https://api.github.com/graphql
+```
 
 ## Desenvolvimento
 
