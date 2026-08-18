@@ -28,6 +28,13 @@ function describeHttpFailure(status: number): string {
   return `GitHub API responded with status ${status}`;
 }
 
+function describeGraphQLError(error: { type?: string; message: string }): string {
+  if (error.message.includes('not accessible by personal access token')) {
+    return 'Fine-grained token cannot read these fields; use a classic token';
+  }
+  return error.message;
+}
+
 export async function githubGraphQL<T>(query: string, variables: Record<string, unknown>): Promise<T> {
   const token = readGithubToken();
 
@@ -46,8 +53,9 @@ export async function githubGraphQL<T>(query: string, variables: Record<string, 
   }
 
   const json = (await response.json()) as GraphQLResponse<T>;
-  if (json.errors && json.errors.length > 0) {
-    throw new GithubApiError(json.errors[0]?.message ?? 'GitHub API returned an error');
+  const firstError = json.errors?.[0];
+  if (firstError) {
+    throw new GithubApiError(describeGraphQLError(firstError));
   }
   if (!json.data) {
     throw new GithubApiError('GitHub API returned an empty response');

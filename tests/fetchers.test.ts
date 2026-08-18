@@ -67,6 +67,13 @@ describe('githubGraphQL', () => {
     mockFetchResponse({ errors: [{ message: 'rate limited' }] });
     await expect(githubGraphQL('query {}', {})).rejects.toThrow('rate limited');
   });
+
+  it('points to a classic token when a fine-grained token is refused', async () => {
+    mockFetchResponse({
+      errors: [{ type: 'FORBIDDEN', message: 'Resource not accessible by personal access token' }],
+    });
+    await expect(githubGraphQL('query {}', {})).rejects.toThrow('use a classic token');
+  });
 });
 
 describe('fetchStats', () => {
