@@ -30,9 +30,37 @@ describe('githubGraphQL', () => {
     await expect(githubGraphQL('query {}', {})).rejects.toThrow(GithubApiError);
   });
 
+  it('falls back to PAT_1 when GITHUB_TOKEN is blank', async () => {
+    vi.stubEnv('GITHUB_TOKEN', '   ');
+    vi.stubEnv('PAT_1', 'fallback-token');
+    mockFetchResponse({ data: { ok: true } });
+    await expect(githubGraphQL('query {}', {})).resolves.toEqual({ ok: true });
+  });
+
+  it('trims surrounding whitespace from the token', async () => {
+    vi.stubEnv('GITHUB_TOKEN', '  spaced-token\n');
+    mockFetchResponse({ data: { ok: true } });
+
+    await githubGraphQL('query {}', {});
+
+    const [, requestInit] = vi.mocked(fetch).mock.calls[0] ?? [];
+    const headers = requestInit?.headers as Record<string, string>;
+    expect(headers.Authorization).toBe('bearer spaced-token');
+  });
+
   it('throws on http errors', async () => {
     mockFetchResponse({}, false, 502);
     await expect(githubGraphQL('query {}', {})).rejects.toThrow('502');
+  });
+
+  it('explains that the token was rejected on 401', async () => {
+    mockFetchResponse({}, false, 401);
+    await expect(githubGraphQL('query {}', {})).rejects.toThrow(/401.*invalid, expired or revoked/);
+  });
+
+  it('explains that permissions are missing on 403', async () => {
+    mockFetchResponse({}, false, 403);
+    await expect(githubGraphQL('query {}', {})).rejects.toThrow(/403.*lacks the required permissions/);
   });
 
   it('throws the first graphql error message', async () => {
