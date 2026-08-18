@@ -40,10 +40,18 @@ https://<seu-deploy>.vercel.app/api/top-langs?username=ghpm99&theme=dracula&hide
 ## Deploy na Vercel
 
 1. Importe este repositório na Vercel (framework preset: **Other** — as functions em `api/` são detectadas automaticamente).
-2. Crie um token em <https://github.com/settings/tokens>. A API GraphQL do GitHub **rejeita com 401 um fine-grained token sem nenhuma permissão concedida** — use um **classic token** com o escopo `read:user` (acrescente `repo` para contar repositórios privados), ou um fine-grained token com pelo menos `Account permissions → Profile: Read-only`.
+2. Crie um **classic token** em <https://github.com/settings/tokens> — *Generate new token (classic)*. **Não marque nenhum escopo.** Um token sem escopos acessa apenas informação pública, que é exatamente o que as duas queries pedem. Fine-grained tokens não conseguem ler `contributionsCollection` e falham com `Resource not accessible by personal access token`.
 3. Em **Settings → Environment Variables**, adicione `GITHUB_TOKEN` com o token criado. Cole o valor sem espaços, quebras de linha ou aspas.
 4. Faça um **novo deploy** — variáveis de ambiente só entram em vigor em builds criados depois delas.
 5. Use as URLs acima no README do perfil.
+
+### Por que nenhum escopo
+
+O endpoint é público e aceita `?username=` arbitrário, então o token do servidor responde por requisições de qualquer pessoa. Conceder `repo` faria `repositories(ownerAffiliations: OWNER)` incluir **repositórios privados** ao consultar o dono do token — nomes, linguagens e estrelas de repositório privado sairiam no SVG público. O preço de não conceder `repo` é que `Total Commits` conta apenas contribuições públicas.
+
+### Erro `Resource not accessible by personal access token`
+
+O token é fine-grained. Troque por um classic token sem escopos e faça um novo deploy.
 
 ### Erro `GitHub API responded with status 401`
 
